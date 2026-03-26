@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qüestionari de Català - Nivell A2 Alt</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        h1 {
+            color: #0056b3;
+            text-align: center;
+        }
+        #quiz-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+        }
+        .question-text {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option-btn {
+            background-color: #e9ecef;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .option-btn:hover {
+            background-color: #ced4da;
+        }
+        #progress {
+            margin-top: 20px;
+            color: #666;
+            font-size: 0.9em;
+        }
+        /* Estils pels Emojis Gegants */
+        #feedback-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        #feedback-emoji {
+            font-size: 150px;
+            animation: popIn 0.5s ease-out;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+        #result-screen {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Repàs de Català (A2 Alt)</h1>
+    
+    <div id="quiz-container">
+        <div id="question-screen">
+            <div id="question-text" class="question-text">Carregant pregunta...</div>
+            <div id="options-container" class="options-container">
+                </div>
+            <div id="progress">Pregunta 1 de 50</div>
+        </div>
+
+        <div id="result-screen">
+            <h2>Qüestionari acabat!</h2>
+            <p id="final-score" class="question-text"></p>
+            <button class="option-btn" onclick="location.reload()" style="background-color: #0056b3; color: white;">Tornar a jugar</button>
+        </div>
+    </div>
+
+    <div id="feedback-overlay">
+        <div id="feedback-emoji"></div>
+    </div>
+
+    <script>
+        // CONFIGURACIÓ DE SO (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            // Reprèn el context d'àudio si està suspès (polítiques del navegador)
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                // So d'encert: Dues notes agudes i ràpides
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); // Nota Do (C5)
+                oscillator.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // Nota Mi (E5)
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.4);
+            } else {
+                // So d'error: Una nota greu i descendent
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(150, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.3);
+            }
+        }
+
+        const questions = [
+            // LA ROBA I EL CALÇAT (Present, Passat, Futur)
+            { q: "A l'hivern, sempre em ______ un abric gruixut per no tenir fred.", options: ["poso", "posa", "posaré", "vaig posar"], ans: 0 },
+            { q: "Ahir la Marta ______ uns pantalons texans molt moderns.", options: ["comprarà", "va comprar", "compra", "comprava"], ans: 1 },
+            { q: "Demà, per anar a la festa, jo ______ aquell vestit vermell.", options: ["porto", "portava", "portaré", "vaig portar"], ans: 2 },
+            { q: "Què t'agrada més: les sabates de pell o les ______ d'esport?", options: ["bufandes", "vambes", "camises", "jaquetes"], ans: 1 },
+            { q: "Quan fa molta calor a l'estiu, normalment porto ______.", options: ["bufanda i guants", "abric i botes", "pantalons curts i samarreta", "jersei de llana"], ans: 2 },
+            { q: "El cap de setmana passat, nosaltres ens ______ l'uniforme de la feina.", options: ["traiem", "traurem", "vam treure", "treuràs"], ans: 2 },
+            { q: "Tinc fred al coll. Em posaré una ______.", options: ["faldilla", "bufanda", "corbata", "cinturó"], ans: 1 },
+            { q: "Creus que demà ______ ploure? Necessitaré el paraigua.", options: ["va", "anar", "farà", "plourà"], ans: 0 },
+            { q: "L'any vinent, ells ______ una botiga de roba al centre.", options: ["obren", "van obrir", "obriran", "obrien"], ans: 2 },
+            { q: "Abans, el meu avi sempre ______ barret quan sortia al carrer.", options: ["portava", "porta", "portarà", "va portar"], ans: 0 },
+            { q: "Quina talla ______? La M o la L?", options: ["fas", "utilitzes", "uses", "Totes les anteriors són correctes"], ans: 3 },
+            { q: "Ahir, quan vaig arribar a casa, em ______ les sabates immediatament.", options: ["trec", "trauré", "vaig treure", "treia"], ans: 2 },
+            { q: "Si plou, nosaltres ens ______ un impermeable.", options: ["posarem", "posàvem", "vam posar", "posem"], ans: 0 },
+            { q: "No trobo els meus ______. Tinc els peus freds!", options: ["pantalons", "mitjons", "abrics", "jerseis"], ans: 1 },
+            { q: "Aquesta tarda jo m'he ______ una camisa de quadres a la botiga, però no m'anava bé.", options: ["provat", "provar", "provo", "provava"], ans: 0 },
+            { q: "Normalment, la meva germana ______ roba molt còmoda per estar per casa.", options: ["va portar", "portava", "porta", "portarà"], ans: 2 },
+            
+            // ELS TRANSPORTS (Present, Passat, Futur)
+            { q: "Per anar a Barcelona des de Girona, normalment ______ el tren.", options: ["agafo", "pujo", "condueixo", "camino"], ans: 0 },
+            { q: "L'estiu passat, la meva família i jo ______ en avió fins a Londres.", options: ["viatgem", "vam viatjar", "viatjarem", "viatjaven"], ans: 1 },
+            { q: "Atenció, passatgers: el tren ______ per la via número 3 en cinc minuts.", options: ["sortirà", "va sortir", "sortia", "surtiria"], ans: 0 },
+            { q: "Sempre que vaig a la feina en ______, faig exercici perquè pedalo molt.", options: ["metro", "cotxe", "autobús", "bicicleta"], ans: 3 },
+            { q: "Ahir va haver-hi molt de trànsit i el meu autobús ______ mitja hora tard.", options: ["arriba", "arribarà", "va arribar", "arribava"], ans: 2 },
+            { q: "Demà nosaltres ______ de l'estació de Sants a les vuit del matí.", options: ["sortíem", "sortirem", "vam sortir", "sortim"], ans: 1 },
+            { q: "Per creuar el riu, vam haver de pujar a un ______ petit.", options: ["vaixell", "avió", "metro", "patinet"], ans: 0 },
+            { q: "Quan era petit, sempre ______ en metro per anar a l'escola.", options: ["anava", "vaig anar", "aniré", "vaig"], ans: 0 },
+            { q: "Baixa a la propera ______, és on hi ha el museu.", options: ["andana", "estació", "via", "parada"], ans: 3 },
+            { q: "El proper any, crec que ______ un cotxe elèctric nou.", options: ["compro", "compraré", "vaig comprar", "compraria"], ans: 1 },
+            { q: "Si perds el tren de les 9, ______ d'esperar al de les 10.", options: ["hauràs", "vas haver", "has", "havies"], ans: 0 },
+            { q: "Fa dos dies, en Joan ______ del tren perquè es va equivocar de línia.", options: ["va baixar", "baixa", "baixarà", "baixava"], ans: 0 },
+            { q: "A quina hora ______ el teu vol demà?", options: ["surt", "va sortir", "sortia", "ha sortit"], ans: 0 },
+            { q: "M'agrada molt conduir la meva ______ per carreteres de muntanya.", options: ["vaixell", "moto", "metro", "tramvia"], ans: 1 },
+            { q: "Nosaltres no ______ mai l'autobús de nit perquè no ens agrada.", options: ["agafem", "agafarem", "vam agafar", "agafaven"], ans: 0 },
+            
+            // LES HORES (Present, Passat, Futur)
+            { q: "Quina hora és? Són les vuit ______.", options: ["en punt", "i punt", "del punt", "a punt"], ans: 0 },
+            { q: "L'examen de català començarà a ______ de deu (9:15).", options: ["tres quarts", "dos quarts", "un quart", "mitja"], ans: 2 },
+            { q: "Ahir la reunió ______ molt tard, a les vuit del vespre.", options: ["va acabar", "acaba", "acabarà", "acabava"], ans: 0 },
+            { q: "Si la pel·lícula dura dues hores i comença a les sis, a quina hora acabarà?", options: ["A les set", "A les vuit", "A les nou", "A les deu"], ans: 1 },
+            { q: "Demà al matí m'aixecaré a ______ de vuit (7:30).", options: ["un quart", "dos quarts", "tres quarts", "la mitja"], ans: 1 },
+            { q: "Quan jo vivia a Madrid, el meu tren sempre sortia a ______ de cinc (4:45).", options: ["dos quarts", "quatre quarts", "un quart", "tres quarts"], ans: 3 },
+            { q: "Perdoni, em pot dir ______ hora és, si us plau?", options: ["quina", "quina l'", "la", "quina la"], ans: 0 },
+            { q: "Nosaltres vam arribar a l'aeroport a les tres i ______. (3:30)", options: ["mitja", "quart", "vint", "quarts"], ans: 0 },
+            { q: "El curs de català ______ a les sis i acaba a les vuit.", options: ["va començar", "comença", "començarà", "començava"], ans: 1 },
+            { q: "Si no correm, la classe ______ abans que arribem!", options: ["va començar", "començava", "començarà", "comença"], ans: 2 },
+            
+            // MIX: ROBA, TRANSPORTS, HORES I VERBS
+            { q: "Ahir a la tarda ______ molt de pressa perquè perdíem l'autobús.", options: ["vam córrer", "correm", "correrem", "corríem"], ans: 0 },
+            { q: "Agafarem el tren de ______ de vuit (7:15). Has portat la jaqueta?", options: ["tres quarts", "un quart", "dos quarts", "i quart"], ans: 1 },
+            { q: "Demà ______ uns mitjons nous abans d'agafar l'avió.", options: ["compraré", "compro", "vaig comprar", "comprava"], ans: 0 },
+            { q: "Mentre tu t'______ l'abric, jo aniré a buscar el cotxe.", options: ["posaves", "poses", "posaràs", "posis"], ans: 1 },
+            { q: "Quan la Marta ______ de l'autobús ahir, plovia molt.", options: ["baixa", "baixarà", "va baixar", "baixava"], ans: 2 },
+            { q: "El tren arribarà a l'estació a les deu ______. No facis tard!", options: ["punt", "en punt", "del punt", "exacte"], ans: 1 },
+            { q: "Jo mai em ______ corbata per anar en bicicleta.", options: ["vaig posar", "posaré", "poso", "posava"], ans: 2 },
+            { q: "Els caps de setmana, ells normalment ______ el cotxe per anar a la platja.", options: ["agafaven", "agafen", "agafaran", "van agafar"], ans: 1 },
+            { q: "L'any passat, nosaltres ______ a París i em vaig comprar una faldilla preciosa.", options: ["viatgem", "viatjarem", "vam viatjar", "viatjàvem"], ans: 2 },
+            { q: "Tinc el bitllet d'avió. Demà ______ a les vuit del matí cap a Roma.", options: ["volo", "vaig volar", "volava", "vola"], ans: 0 }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        const questionTextElement = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressElement = document.getElementById('progress');
+        const feedbackOverlay = document.getElementById('feedback-overlay');
+        const feedbackEmoji = document.getElementById('feedback-emoji');
+        const questionScreen = document.getElementById('question-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const finalScoreElement = document.getElementById('final-score');
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            questionTextElement.textContent = q.q;
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.classList.add('option-btn');
+                button.textContent = option;
+                button.onclick = () => checkAnswer(index);
+                optionsContainer.appendChild(button);
+            });
+            
+            progressElement.textContent = `Pregunta ${currentQuestion + 1} de ${questions.length}`;
+        }
+
+        function checkAnswer(selectedIndex) {
+            const isCorrect = (selectedIndex === questions[currentQuestion].ans);
+            
+            if (isCorrect) {
+                score++;
+                feedbackEmoji.textContent = "😄🎉";
+                playSound('correct'); // Reproduir so d'encert
+            } else {
+                feedbackEmoji.textContent = "😡";
+                playSound('incorrect'); // Reproduir so d'error
+            }
+
+            feedbackOverlay.style.display = 'flex';
+
+            setTimeout(() => {
+                feedbackOverlay.style.display = 'none';
+                currentQuestion++;
+                
+                if (currentQuestion < questions.length) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500);
+        }
+
+        function showResults() {
+            questionScreen.style.display = 'none';
+            resultScreen.style.display = 'block';
+            finalScoreElement.innerHTML = `Has encertat <strong>${score}</strong> de <strong>${questions.length}</strong> preguntes.<br><br>`;
+            
+            if(score === questions.length) {
+                finalScoreElement.innerHTML += "Molt bé! Tens un nivell fantàstic! 🏆";
+            } else if (score > questions.length / 2) {
+                finalScoreElement.innerHTML += "Bona feina! Però encara pots millorar. 👍";
+            } else {
+                finalScoreElement.innerHTML += "Cal repassar una mica més. Ànims! 💪";
+            }
+        }
+
+        loadQuestion();
+    </script>
+</body>
+</html>
